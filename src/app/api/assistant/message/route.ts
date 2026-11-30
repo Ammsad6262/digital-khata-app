@@ -25,6 +25,7 @@ import { ok, fail, parseJsonBody } from "@/lib/utils/api";
 import { BadRequestError } from "@/lib/errors";
 import { handleMessage, toPublicReply } from "@/lib/assistant/service";
 import { checkExecuteLimit } from "@/lib/smart-entry/rate-limit";
+import type { AssistantError } from "@/lib/assistant/types";
 import type { SpeechLanguage } from "@/lib/assistant/language";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +76,22 @@ export async function POST(req: NextRequest) {
 
     if (!text && !audio) {
       throw new BadRequestError("Say or type a command.");
+    }
+
+    // A silent clip makes the model invent a sale. The phone sends roughly
+    // 8 KB per second of speech at 16 kHz; a clip under 3 KB cannot hold a
+    // command, so it gets an honest "I didn't hear anything" instead of a
+    // hallucinated plan.
+    if (audio && audio.base64.length * 0.75 < 3_000) {
+      const reply: AssistantError = {
+        kind: "error",
+        code: "INVALID_INPUT",
+        text: "I didn't hear anything. Please try again.",
+        preservedText: "",
+        requestsUsed: 0,
+        timings: { totalMs: 0 },
+      };
+      return ok(toPublicReply(reply));
     }
 
     const language =

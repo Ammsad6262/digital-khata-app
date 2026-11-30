@@ -58,7 +58,7 @@ export function PageHeader({
               {title}
             </h1>
             {subtitle ? (
-              <p className="truncate text-[11px] leading-tight text-ink-subtle">
+              <p className="text-[11px] leading-tight text-ink-subtle">
                 {subtitle}
               </p>
             ) : null}

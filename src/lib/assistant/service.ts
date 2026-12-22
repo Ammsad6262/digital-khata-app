@@ -19,7 +19,7 @@ import { getSettings } from "@/lib/services/settings";
 import { formatMoney } from "@/lib/utils/money";
 import { AIExhaustedError } from "@/lib/ai/model-registry";
 import { AIUnavailableError } from "@/lib/ai/gemini-client";
-import { resolvePoolForUser } from "@/lib/ai/key-pool";
+import { resolvePoolForUser, type AiKeyPool } from "@/lib/ai/key-pool";
 import { route, looksLikeBusinessCommand, shouldEscalate } from "./router";
 import { aiUnderstand } from "./ai";
 import { correctTranscript } from "./asr";
@@ -1424,8 +1424,8 @@ export type AssistantStatus = {
  * Those are developer diagnostics and live behind the secret-gated
  * `/api/admin/diagnostics` endpoint, not the normal assistant API.
  */
-export async function getAssistantStatus(): Promise<AssistantStatus> {
-  const rotation = await getRotationStatus();
+export async function getAssistantStatus(pool: AiKeyPool = "user"): Promise<AssistantStatus> {
+  const rotation = await getRotationStatus(pool);
   if (rotation.models.some((m) => m.healthy)) return { ready: true };
 
   const now = Date.now();
